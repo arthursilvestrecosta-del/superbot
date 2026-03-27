@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SuperBot — Painel de Controle</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080b14;
+  --surface: #0d1220;
+  --surface2: #111827;
+  --border: #1e2d45;
+  --accent: #00e5ff;
+  --accent2: #7c3aed;
+  --accent3: #10b981;
+  --accent4: #f59e0b;
+  --accent5: #ef4444;
+  --text: #e2e8f0;
+  --muted: #64748b;
+  --mono: 'Space Mono', monospace;
+  --sans: 'Syne', sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden}
+
+/* scrollbar */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--accent2);border-radius:2px}
+
+/* layout */
+.shell{display:flex;height:100vh;overflow:hidden}
+
+/* SIDEBAR */
+.sidebar{width:260px;min-width:260px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;position:relative;z-index:10}
+.sidebar::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3))}
+.brand{padding:22px 20px 16px;border-bottom:1px solid var(--border)}
+.brand-name{font-size:1.3rem;font-weight:800;letter-spacing:-0.02em;color:#fff}
+.brand-name span{color:var(--accent)}
+.brand-sub{font-size:.7rem;font-family:var(--mono);color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:.08em}
+
+.token-section{padding:12px 14px;border-bottom:1px solid var(--border)}
+.token-label{font-size:.65rem;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px}
+.token-list{display:flex;flex-direction:column;gap:5px}
+.token-item{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:7px 10px;cursor:pointer;transition:all .2s;font-size:.78rem}
+.token-item:hover,.token-item.active{border-color:var(--accent);background:#0a1929}
+.token-item.active .token-dot{background:var(--accent3);box-shadow:0 0 6px var(--accent3)}
+.token-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex-shrink:0;transition:all .2s}
+.token-name{flex:1;color:var(--text);font-family:var(--mono);font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.token-del{color:var(--muted);font-size:.9rem;cursor:pointer;opacity:.5;transition:opacity .2s;background:none;border:none;color:var(--muted);padding:0 2px}
+.token-del:hover{opacity:1;color:var(--accent5)}
+.btn-add-token{width:100%;margin-top:7px;padding:7px;background:transparent;border:1px dashed var(--border);border-radius:6px;color:var(--muted);font-family:var(--sans);font-size:.78rem;cursor:pointer;transition:all .2s;text-align:center}
+.btn-add-token:hover{border-color:var(--accent);color:var(--accent)}
+
+.nav-section{padding:8px 8px 0;flex:1}
+.nav-group-label{font-size:.6rem;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.12em;padding:10px 10px 5px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;cursor:pointer;transition:all .18s;font-size:.82rem;color:var(--muted);font-weight:600}
+.nav-item:hover{background:rgba(0,229,255,.06);color:var(--text)}
+.nav-item.active{background:rgba(0,229,255,.1);color:var(--accent);border-left:2px solid var(--accent);margin-left:-2px}
+.nav-icon{font-size:1rem;width:20px;text-align:center}
+.nav-badge{margin-left:auto;background:var(--accent2);color:#fff;font-size:.6rem;font-family:var(--mono);padding:1px 6px;border-radius:10px}
+
+/* MAIN */
+.main{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:5}
+.topbar-title{font-size:1rem;font-weight:700;flex:1}
+.topbar-token{font-family:var(--mono);font-size:.7rem;color:var(--accent);background:rgba(0,229,255,.08);border:1px solid rgba(0,229,255,.2);padding:4px 10px;border-radius:4px}
+.topbar-status{display:flex;align-items:center;gap:5px;font-size:.7rem;font-family:var(--mono);color:var(--accent3)}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--accent3);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+.content{padding:24px 28px;flex:1}
+.page{display:none}
+.page.active{display:block}
+
+/* section header */
+.section-header{margin-bottom:24px}
+.section-title{font-size:1.4rem;font-weight:800;letter-spacing:-.02em;margin-bottom:4px}
+.section-desc{font-size:.82rem;color:var(--muted);line-height:1.5}
+
+/* cards grid */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-bottom:32px}
+
+/* function card */
+.fn-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;transition:all .2s;cursor:pointer}
+.fn-card:hover{border-color:var(--accent2);transform:translateY(-2px);box-shadow:0 8px 30px rgba(124,58,237,.15)}
+.fn-card-header{padding:14px 16px 10px;display:flex;align-items:flex-start;gap:12px}
+.fn-icon{width:38px;height:38px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.fn-info{flex:1}
+.fn-name{font-size:.85rem;font-weight:700;color:#fff;font-family:var(--mono)}
+.fn-desc{font-size:.75rem;color:var(--muted);margin-top:2px;line-height:1.4}
+.fn-card-body{padding:0 16px 14px}
+.fn-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:6px;font-family:var(--sans);font-size:.78rem;font-weight:700;cursor:pointer;border:none;transition:all .18s}
+.fn-btn-primary{background:var(--accent);color:#000}
+.fn-btn-primary:hover{background:#00b8cc;box-shadow:0 0 12px rgba(0,229,255,.3)}
+.fn-btn-outline{background:transparent;border:1px solid var(--border);color:var(--muted);margin-left:6px}
+.fn-btn-outline:hover{border-color:var(--text);color:var(--text)}
+.fn-badge{display:inline-block;font-size:.6rem;font-family:var(--mono);padding:2px 6px;border-radius:4px;margin-left:8px;vertical-align:middle}
+.badge-api{background:rgba(0,229,255,.1);color:var(--accent);border:1px solid rgba(0,229,255,.2)}
+.badge-admin{background:rgba(239,68,68,.1);color:var(--accent5);border:1px solid rgba(239,68,68,.2)}
+.badge-forum{background:rgba(245,158,11,.1);color:var(--accent4);border:1px solid rgba(245,158,11,.2)}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;width:100%;max-width:680px;max-height:90vh;overflow-y:auto;position:relative}
+.modal::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.modal-header{padding:20px 24px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.modal-title{font-size:1rem;font-weight:700}
+.modal-close{margin-left:auto;background:none;border:none;color:var(--muted);font-size:1.2rem;cursor:pointer;padding:4px 8px;border-radius:4px;transition:all .2s}
+.modal-close:hover{color:#fff;background:rgba(255,255,255,.05)}
+.modal-body{padding:20px 24px}
+
+/* form */
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:.72rem;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+.form-input,.form-select,.form-textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-family:var(--sans);font-size:.85rem;transition:border-color .2s;outline:none}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--accent)}
+.form-textarea{min-height:90px;resize:vertical}
+.form-select option{background:var(--surface2)}
+.form-hint{font-size:.7rem;color:var(--muted);margin-top:5px;font-family:var(--mono)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* tutorial box */
+.tutorial-box{background:rgba(0,229,255,.04);border:1px solid rgba(0,229,255,.12);border-radius:8px;padding:14px;margin:16px 0}
+.tutorial-title{font-size:.7rem;font-family:var(--mono);color:var(--accent);text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.tutorial-text{font-size:.78rem;color:var(--muted);line-height:1.6}
+.tutorial-example{background:var(--surface2);border-radius:6px;padding:10px 12px;margin-top:10px;font-family:var(--mono);font-size:.72rem;color:var(--accent3);border-left:3px solid var(--accent3)}
+
+/* response area */
+.response-area{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;margin-top:16px;font-family:var(--mono);font-size:.75rem;color:var(--accent3);min-height:60px;white-space:pre-wrap;word-break:break-all;display:none}
+.response-area.show{display:block}
+
+/* action btns */
+.action-row{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:10px 20px;border-radius:8px;font-family:var(--sans);font-size:.82rem;font-weight:700;cursor:pointer;border:none;transition:all .2s}
+.btn-cyan{background:var(--accent);color:#000}
+.btn-cyan:hover{box-shadow:0 0 16px rgba(0,229,255,.35);background:#00d0e8}
+.btn-purple{background:var(--accent2);color:#fff}
+.btn-purple:hover{box-shadow:0 0 16px rgba(124,58,237,.4)}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
+.btn-ghost:hover{border-color:var(--text);color:var(--text)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* dashboard stats */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px}
+.stat-val{font-size:1.6rem;font-weight:800;font-family:var(--mono)}
+.stat-label{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-top:3px;font-family:var(--mono)}
+
+/* token modal */
+.token-form-row{display:flex;gap:8px}
+.token-form-row .form-input{flex:1}
+
+/* spinner */
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{width:14px;height:14px;border:2px solid transparent;border-top-color:currentColor;border-radius:50%;animation:spin .6s linear infinite;display:inline-block}
+
+/* toast */
+.toast-container{position:fixed;top:20px;right:20px;z-index:999;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 16px;font-size:.8rem;font-family:var(--mono);animation:slideIn .3s ease;display:flex;align-items:center;gap:8px;max-width:320px}
+.toast.success{border-color:var(--accent3);color:var(--accent3)}
+.toast.error{border-color:var(--accent5);color:var(--accent5)}
+.toast.info{border-color:var(--accent);color:var(--accent)}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+
+/* chat_id helper */
+.chatid-row{display:flex;gap:8px;align-items:flex-end}
+.chatid-row .form-group{flex:1;margin-bottom:0}
+.chatid-help{font-size:.7rem;color:var(--muted);font-family:var(--mono);padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;white-space:nowrap}
+
+/* mobile sidebar toggle */
+@media(max-width:768px){
+  .sidebar{position:fixed;left:-260px;top:0;bottom:0;transition:left .3s;z-index:50}
+  .sidebar.open{left:0}
+  .topbar-menu{display:flex}
+  .main{width:100%}
+}
+.topbar-menu{background:none;border:none;color:var(--text);font-size:1.3rem;cursor:pointer;display:none}
+
+/* pill tabs */
+.pill-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px}
+.pill-tab{padding:6px 14px;border-radius:20px;font-size:.75rem;font-weight:700;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);transition:all .2s}
+.pill-tab.active,.pill-tab:hover{background:var(--accent2);border-color:var(--accent2);color:#fff}
+</style>
+</head>
+<body>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modalBox">
+    <div class="modal-header">
+      <span id="modalIcon" style="font-size:1.3rem"></span>
+      <span class="modal-title" id="modalTitle">Função</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- ADD TOKEN MODAL -->
+<div class="modal-overlay" id="addTokenModal">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header">
+      <span style="font-size:1.3rem">🔑</span>
+      <span class="modal-title">Adicionar Bot Token</span>
+      <button class="modal-close" onclick="document.getElementById('addTokenModal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="tutorial-box">
+        <div class="tutorial-title">📖 Como obter o Token</div>
+        <div class="tutorial-text">
+          1. Abra o Telegram e procure <b>@BotFather</b><br>
+          2. Envie <code>/newbot</code> e siga as instruções<br>
+          3. Ao final, o BotFather enviará o token no formato:<br>
+        </div>
+        <div class="tutorial-example">123456789:AAFxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nome do Bot (apelido)</label>
+        <input class="form-input" id="newTokenName" placeholder="Ex: Bot Principal AMC">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Token</label>
+        <input class="form-input" id="newTokenVal" placeholder="123456789:AAFxxxxxxxxxxx" type="password">
+      </div>
+      <div class="action-row">
+        <button class="btn btn-cyan" onclick="addToken()">✓ Adicionar</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('addTokenModal').classList.remove('open')">Cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="shell">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-name">⚡ Super<span>Bot</span></div>
+      <div class="brand-sub">Painel de Controle Telegram</div>
+    </div>
+
+    <div class="token-section">
+      <div class="token-label">🔑 Tokens Ativos</div>
+      <div class="token-list" id="tokenList"></div>
+      <button class="btn-add-token" onclick="document.getElementById('addTokenModal').classList.add('open')">+ Adicionar Bot</button>
+    </div>
+
+    <nav class="nav-section">
+      <div class="nav-group-label">Principal</div>
+      <div class="nav-item active" onclick="showPage('dashboard')">
+        <span class="nav-icon">🏠</span> Dashboard
+      </div>
+      <div class="nav-group-label">Mensagens</div>
+      <div class="nav-item" onclick="showPage('send')">
+        <span class="nav-icon">📤</span> Enviar Mídias <span class="nav-badge">14</span>
+      </div>
+      <div class="nav-item" onclick="showPage('edit')">
+        <span class="nav-icon">✏️</span> Editar Mensagens <span class="nav-badge">6</span>
+      </div>
+      <div class="nav-item" onclick="showPage('manage')">
+        <span class="nav-icon">🗂️</span> Gerenciar Msgs <span class="nav-badge">6</span>
+      </div>
+      <div class="nav-group-label">Grupos & Canais</div>
+      <div class="nav-item" onclick="showPage('mod')">
+        <span class="nav-icon">🛡️</span> Moderação <span class="nav-badge">10</span>
+      </div>
+      <div class="nav-item" onclick="showPage('chat')">
+        <span class="nav-icon">⚙️</span> Config. do Chat <span class="nav-badge">11</span>
+      </div>
+      <div class="nav-item" onclick="showPage('forum')">
+        <span class="nav-icon">💬</span> Fóruns/Tópicos <span class="nav-badge">9</span>
+      </div>
+      <div class="nav-group-label">Avançado</div>
+      <div class="nav-item" onclick="showPage('dynamic')">
+        <span class="nav-icon">⚡</span> Interações <span class="nav-badge">5</span>
+      </div>
+      <div class="nav-item" onclick="showPage('botconfig')">
+        <span class="nav-icon">🤖</span> Config. do Bot <span class="nav-badge">7</span>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <button class="topbar-menu" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+      <span class="topbar-title" id="topbarTitle">Dashboard</span>
+      <span class="topbar-token" id="topbarToken">Nenhum token</span>
+      <span class="topbar-status"><span class="status-dot"></span>Online</span>
+    </div>
+
+    <div class="content">
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="section-header">
+          <div class="section-title">Bem-vindo ao SuperBot ⚡</div>
+          <div class="section-desc">Controle todos os seus bots do Telegram em um único painel. Selecione um token na barra lateral para começar.</div>
+        </div>
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-val" style="color:var(--accent)" id="statTokens">0</div>
+            <div class="stat-label">Tokens Cadastrados</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" style="color:var(--accent3)">61</div>
+            <div class="stat-label">Funções Disponíveis</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" style="color:var(--accent2)">8</div>
+            <div class="stat-label">Categorias</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" style="color:var(--accent4)" id="statActive">—</div>
+            <div class="stat-label">Bot Ativo</div>
+          </div>
+        </div>
+        <div class="tutorial-box">
+          <div class="tutorial-title">🚀 Como começar</div>
+          <div class="tutorial-text">
+            <b>1.</b> Clique em <b>"+ Adicionar Bot"</b> na barra lateral e cole o token do seu bot.<br>
+            <b>2.</b> Selecione o bot na lista de tokens para ativá-lo.<br>
+            <b>3.</b> Navegue pelas categorias no menu lateral e use qualquer função.<br>
+            <b>4.</b> Cada função tem um tutorial e exemplo de uso embutido. Clique em <b>"Usar"</b> em qualquer card.<br><br>
+            💡 <b>Dica:</b> Você pode adicionar múltiplos bots e trocar entre eles a qualquer momento!
+          </div>
+        </div>
+        <div class="section-header" style="margin-top:28px">
+          <div class="section-title" style="font-size:1rem">Acesso Rápido</div>
+        </div>
+        <div class="cards-grid">
+          <div class="fn-card" onclick="showPage('send')">
+            <div class="fn-card-header">
+              <div class="fn-icon" style="background:rgba(0,229,255,.1)">📤</div>
+              <div class="fn-info"><div class="fn-name">Enviar Mídias</div><div class="fn-desc">Textos, fotos, vídeos, áudios, enquetes e muito mais</div></div>
+            </div>
+          </div>
+          <div class="fn-card" onclick="showPage('mod')">
+            <div class="fn-card-header">
+              <div class="fn-icon" style="background:rgba(239,68,68,.1)">🛡️</div>
+              <div class="fn-info"><div class="fn-name">Moderação</div><div class="fn-desc">Banir, restringir, fixar mensagens e mais</div></div>
+            </div>
+          </div>
+          <div class="fn-card" onclick="showPage('botconfig')">
+            <div class="fn-card-header">
+              <div class="fn-icon" style="background:rgba(124,58,237,.1)">🤖</div>
+              <div class="fn-info"><div class="fn-name">Configurar Bot</div><div class="fn-desc">Nome, foto, comandos e direitos do bot</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEND PAGE -->
+      <div class="page" id="page-send">
+        <div class="section-header">
+          <div class="section-title">📤 Envio de Mensagens e Mídias</div>
+          <div class="section-desc">Envie qualquer tipo de conteúdo para chats, grupos e canais.</div>
+        </div>
+        <div class="cards-grid" id="sendCards"></div>
+      </div>
+
+      <!-- EDIT PAGE -->
+      <div class="page" id="page-edit">
+        <div class="section-header">
+          <div class="section-title">✏️ Edição de Mensagens</div>
+          <div class="section-desc">Modifique mensagens já enviadas pelo bot.</div>
+        </div>
+        <div class="cards-grid" id="editCards"></div>
+      </div>
+
+      <!-- MANAGE PAGE -->
+      <div class="page" id="page-manage">
+        <div class="section-header">
+          <div class="section-title">🗂️ Gerenciamento de Mensagens</div>
+          <div class="section-desc">Delete, copie e encaminhe mensagens entre chats.</div>
+        </div>
+        <div class="cards-grid" id="manageCards"></div>
+      </div>
+
+      <!-- MOD PAGE -->
+      <div class="page" id="page-mod">
+        <div class="section-header">
+          <div class="section-title">🛡️ Moderação de Grupos e Canais</div>
+          <div class="section-desc">Gerencie membros, permissões e mensagens fixadas.</div>
+        </div>
+        <div class="cards-grid" id="modCards"></div>
+      </div>
+
+      <!-- CHAT CONFIG PAGE -->
+      <div class="page" id="page-chat">
+        <div class="section-header">
+          <div class="section-title">⚙️ Configurações do Chat e Convites</div>
+          <div class="section-desc">Links de convite, título, descrição, membros e mais.</div>
+        </div>
+        <div class="cards-grid" id="chatCards"></div>
+      </div>
+
+      <!-- FORUM PAGE -->
+      <div class="page" id="page-forum">
+        <div class="section-header">
+          <div class="section-title">💬 Fóruns e Tópicos</div>
+          <div class="section-desc">Crie e gerencie tópicos em grupos no formato fórum.</div>
+        </div>
+        <div class="cards-grid" id="forumCards"></div>
+      </div>
+
+      <!-- DYNAMIC PAGE -->
+      <div class="page" id="page-dynamic">
+        <div class="section-header">
+          <div class="section-title">⚡ Interações Dinâmicas</div>
+          <div class="section-desc">Ações, reações, status e respostas inline.</div>
+        </div>
+        <div class="cards-grid" id="dynamicCards"></div>
+      </div>
+
+      <!-- BOT CONFIG PAGE -->
+      <div class="page" id="page-botconfig">
+        <div class="section-header">
+          <div class="section-title">🤖 Configurações do Próprio Bot</div>
+          <div class="section-desc">Gerencie nome, descrição, comandos e direitos do bot.</div>
+        </div>
+        <div class="cards-grid" id="botconfigCards"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+let tokens = JSON.parse(localStorage.getItem('sb_tokens') || '[]');
+let activeToken = localStorage.getItem('sb_active') || null;
+
+// ============================================================
+// TOKEN MANAGEMENT
+// ============================================================
+function renderTokens(){
+  const list = document.getElementById('tokenList');
+  list.innerHTML = '';
+  tokens.forEach((t,i)=>{
+    const el = document.createElement('div');
+    el.className = 'token-item' + (activeToken===t.id?' active':'');
+    el.innerHTML = `<span class="token-dot"></span><span class="token-name">${t.name}</span><button class="token-del" onclick="removeToken('${t.id}',event)" title="Remover">✕</button>`;
+    el.addEventListener('click',()=>selectToken(t.id));
+    list.appendChild(el);
+  });
+  document.getElementById('statTokens').textContent = tokens.length;
+  const at = tokens.find(t=>t.id===activeToken);
+  document.getElementById('topbarToken').textContent = at ? at.name : 'Nenhum token';
+  document.getElementById('statActive').textContent = at ? at.name.substring(0,8)+'…' : '—';
+}
+function addToken(){
+  const name = document.getElementById('newTokenName').value.trim();
+  const val = document.getElementById('newTokenVal').value.trim();
+  if(!name||!val){toast('Preencha nome e token!','error');return;}
+  const id = 'tk_'+Date.now();
+  tokens.push({id,name,token:val});
+  localStorage.setItem('sb_tokens',JSON.stringify(tokens));
+  if(tokens.length===1) selectToken(id);
+  renderTokens();
+  document.getElementById('addTokenModal').classList.remove('open');
+  document.getElementById('newTokenName').value='';
+  document.getElementById('newTokenVal').value='';
+  toast('Bot adicionado com sucesso!','success');
+}
+function removeToken(id,e){
+  e.stopPropagation();
+  tokens = tokens.filter(t=>t.id!==id);
+  if(activeToken===id){activeToken=tokens[0]?.id||null;localStorage.setItem('sb_active',activeToken||'')}
+  localStorage.setItem('sb_tokens',JSON.stringify(tokens));
+  renderTokens();
+  toast('Token removido','info');
+}
+function selectToken(id){
+  activeToken=id;
+  localStorage.setItem('sb_active',id);
+  renderTokens();
+  toast('Bot ativado: '+tokens.find(t=>t.id===id)?.name,'success');
+}
+function getToken(){
+  const t = tokens.find(t=>t.id===activeToken);
+  if(!t){toast('Selecione um bot primeiro!','error');return null;}
+  return t.token;
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function toast(msg,type='info'){
+  const c=document.getElementById('toastContainer');
+  const el=document.createElement('div');
+  el.className=`toast ${type}`;
+  const icons={success:'✓',error:'✕',info:'ℹ'};
+  el.innerHTML=`<span>${icons[type]}</span><span>${msg}</span>`;
+  c.appendChild(el);
+  setTimeout(()=>el.remove(),3500);
+}
+
+// ============================================================
+// PAGE NAV
+// ============================================================
+const pageTitles={dashboard:'Dashboard',send:'Enviar Mídias',edit:'Editar Mensagens',manage:'Gerenciar Mensagens',mod:'Moderação',chat:'Config. do Chat',forum:'Fóruns e Tópicos',dynamic:'Interações',botconfig:'Config. do Bot'};
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{if(n.getAttribute('onclick')?.includes("'"+id+"'"))n.classList.add('active')});
+  document.getElementById('topbarTitle').textContent=pageTitles[id]||id;
+  if(window.innerWidth<=768) document.getElementById('sidebar').classList.remove('open');
+}
+
+// ============================================================
+// API CALL
+// ============================================================
+async function callTelegram(method,params){
+  const token=getToken(); if(!token) return;
+  const url=`https://api.telegram.org/bot${token}/${method}`;
+  try{
+    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(params)});
+    return await r.json();
+  }catch(e){return {ok:false,description:e.message}}
+}
+
+// ============================================================
+// MODAL
+// ============================================================
+function openModal(icon,title,bodyHtml){
+  document.getElementById('modalIcon').textContent=icon;
+  document.getElementById('modalTitle').textContent=title;
+  document.getElementById('modalBody').innerHTML=bodyHtml;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal(){document.getElementById('modalOverlay').classList.remove('open')}
+document.getElementById('modalOverlay').addEventListener('click',e=>{if(e.target===document.getElementById('modalOverlay'))closeModal()});
+
+function showResult(res,divId='apiResult'){
+  const el=document.getElementById(divId);
+  if(el){el.classList.add('show');el.textContent=JSON.stringify(res,null,2)}
+}
+
+// ============================================================
+// FUNCTION DEFINITIONS
+// ============================================================
+const categories = {
+  send: [
+    {icon:'💬',color:'rgba(0,229,255,.12)',name:'sendMessage',badge:'api',desc:'Envia uma mensagem de texto simples',
+     tutorial:'Envia texto para qualquer chat_id. Suporta Markdown e HTML.',
+     example:'chat_id: @meucanal\ntext: Olá, mundo! 👋\nparse_mode: Markdown',
+     form:`
+      <div class="form-group"><label class="form-label">Chat ID ou @username</label><input class="form-input" id="f_chat_id" placeholder="@canal ou -100xxxxxx"></div>
+      <div class="form-group"><label class="form-label">Texto da Mensagem</label><textarea class="form-textarea" id="f_text" placeholder="Sua mensagem aqui..."></textarea></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Parse Mode</label><select class="form-select" id="f_parse"><option value="">Nenhum</option><option>Markdown</option><option>HTML</option></select></div>
+        <div class="form-group"><label class="form-label">Reply to Message ID (opcional)</label><input class="form-input" id="f_reply" placeholder="ID da mensagem"></div>
+      </div>`,
+     action:async()=>{
+       const r=await callTelegram('sendMessage',{chat_id:document.getElementById('f_chat_id').value,text:document.getElementById('f_text').value,parse_mode:document.getElementById('f_parse').value||undefined,reply_to_message_id:document.getElementById('f_reply').value||undefined});
+       showResult(r);if(r.ok)toast('Mensagem enviada!','success');else toast(r.description,'error');
+     }},
+    {icon:'🖼️',color:'rgba(16,185,129,.12)',name:'sendPhoto',badge:'api',desc:'Envia uma foto via URL ou file_id',
+     tutorial:'Envie uma imagem com legenda opcional. Use URL pública ou file_id do Telegram.',
+     example:'chat_id: -100123456\nphoto: https://exemplo.com/img.jpg\ncaption: Minha foto 📸',
+     form:`
+      <div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id" placeholder="-100xxxxxx"></div>
+      <div class="form-group"><label class="form-label">URL da Foto ou file_id</label><input class="form-input" id="f_photo" placeholder="https://... ou file_id"></div>
+      <div class="form-group"><label class="form-label">Legenda (opcional)</label><textarea class="form-textarea" id="f_caption" placeholder="Legenda da foto"></textarea></div>`,
+     action:async()=>{
+       const r=await callTelegram('sendPhoto',{chat_id:document.getElementById('f_chat_id').value,photo:document.getElementById('f_photo').value,caption:document.getElementById('f_caption').value||undefined});
+       showResult(r);if(r.ok)toast('Foto enviada!','success');else toast(r.description,'error');
+     }},
+    {icon:'🎵',color:'rgba(245,158,11,.12)',name:'sendAudio',badge:'api',desc:'Envia um arquivo de áudio (MP3, etc)',
+     tutorial:'Envie um áudio. Suporta URL ou file_id. Pode incluir artista e título.',
+     example:'chat_id: -100123\naudio: https://exemplo.com/musica.mp3\ntitle: Minha Música',
+     form:`
+      <div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id" placeholder="-100xxxxxx"></div>
+      <div class="form-group"><label class="form-label">URL do Áudio ou file_id</label><input class="form-input" id="f_audio" placeholder="https://... ou file_id"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Título (opcional)</label><input class="form-input" id="f_title" placeholder="Nome da música"></div>
+        <div class="form-group"><label class="form-label">Artista (opcional)</label><input class="form-input" id="f_performer" placeholder="Nome do artista"></div>
+      </div>`,
+     action:async()=>{
+       const r=await callTelegram('sendAudio',{chat_id:document.getElementById('f_chat_id').value,audio:document.getElementById('f_audio').value,title:document.getElementById('f_title').value||undefined,performer:document.getElementById('f_performer').value||undefined});
+       showResult(r);if(r.ok)toast('Áudio enviado!','success');else toast(r.description,'error');
+     }},
+    {icon:'📎',color:'rgba(124,58,237,.12)',name:'sendDocument',badge:'api',desc:'Envia qualquer arquivo como documento',
+     tutorial:'Envie PDFs, ZIPs, imagens como arquivo, etc. Use URL ou file_id.',
+     example:'chat_id: @grupo\ndocument: https://site.com/arquivo.pdf\ncaption: Manual do produto',
+     form:`
+      <div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id" placeholder="-100xxxxxx"></div>
+      <div class="form-group"><label class="form-label">URL ou file_id</label><input class="form-input" id="f_document" placeholder="https://... ou file_id"></div>
+      <div class="form-group"><label class="form-label">Legenda (opcional)</label><textarea class="form-textarea" id="f_caption" placeholder="Descrição do arquivo"></textarea></div>`,
+     action:async()=>{
+       const r=await callTelegram('sendDocument',{chat_id:document.getElementById('f_chat_id').value,document:document.getElementById('f_document').value,caption:document.getElementById('f_caption').value||undefined});
+       showResult(r);if(r.ok)toast('Documento enviado!','success');else toast(r.description,'error');
+     }},
+    {icon:'🎬',color:'rgba(239,68,68,.12)',name:'sendVideo',badge:'api',desc:'Envia um vídeo MP4',
+     tutorial:'Envie vídeos. Suporte a legenda, duração e dimensões.',
+     example:'chat_id: @canal\nvideo: https://site.com/video.mp4\ncaption: Assista agora 🎬',
+     form:`
+      <div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id" placeholder="-100xxxxxx"></div>
+      <div class="form-group"><label class="form-label">URL do Vídeo ou file_id</label><input class="form-input" id="f_video" placeholder="https://... ou file_id"></div>
+      <div class="form-group"><label class="form-label">Legenda (opcional)</label><textarea class="form-textarea" id="f_caption"></textarea></div>`,
+     action:async()=>{
+       const r=await callTelegram('sendVideo',{chat_id:document.getElementById('f_chat_id').value,video:document.getElementById('f_video').value,caption:document.getElementById('f_caption').value||undefined});
+       showResult(r);if(r.ok)toast('Vídeo enviado!','success');else toast(r.description,'error');
+     }},
+    {icon:'⭕',color:'rgba(0,229,255,.08)',name:'sendVideoNote',badge:'api',desc:'Envia um vídeo circular (nota de vídeo)',
+     tutorial:'Videomensagens circulares. O vídeo deve ser quadrado (igual altura e largura). Usar file_id.',
+     example:'chat_id: 123456789\nvideo_note: file_id_do_video',
+     form:`
+      <div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div>
+      <div class="form-group"><label class="form-label">file_id do Vídeo Circular</label><input class="form-input" id="f_vnote" placeholder="file_id (já enviado ao Telegram)"></div>`,
+     action:async()=>{
+       const r=await callTelegram('sendVideoNote',{chat_id:document.getElementById('f_chat_id').value,video_note:document.getElementById('f_vnote').value});
+       showResult(r);if(r.ok)toast('Video note enviado!','success');else toast(r.description,'error');
+     }},
+    {icon:'🎞️',color:'rgba(16,185,129,.08)',name:'sendAnimation',badge:'api',desc:'Envia um GIF ou vídeo sem som',
+     tutorial:'Envie animações GIF ou MP4 sem áudio.',
+     example:'chat_id: @grupo\nanimation: https://site.com/anim.gif',
+     form:`
+      <div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div>
+      <div class="form-group"><label class="form-label">URL ou file_id</label><input class="form-input" id="f_anim" placeholder="https://... ou file_id"></div>
+      <div class="form-group"><label class="form-label">Legenda (opcional)</label><input class="form-input" id="f_caption"></div>`,
+     action:async()=>{
+       const r=await callTelegram('sendAnimation',{chat_id:document.getElementById('f_chat_id').value,animation:document.getElementById('f_anim').value,caption:document.getElementById('f_caption').value||undefined});
+       showResult(r);if(r.ok)toast('Animação enviada!','success');else toast(r.description,'error');
+     }},
+    {icon:'🎙️',color:'rgba(245,158,11,.08)',name:'sendVoice',badge:'api',desc:'Envia uma mensagem de voz (OGG)',
+     tutorial:'Envie áudios no formato OGG como mensagem de voz.',
+     example:'chat_id: @grupo\nvoice: file_id_ogg',
+     form:`
+      <div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div>
+      <div class="form-group"><label class="form-label">URL ou file_id (OGG)</label><input class="form-input" id="f_voice"></div>`,
+     action:async()=>{
+       const r=await callTelegram('sendVoice',{chat_id:document.getElementById('f_chat_id').value,voice:document.getElementById('f_voice').value});
+       showResult(r);if(r.ok)toast('Voz enviada!','success');else toast(r.description,'error');
+     }},
+    {icon:'📍',color:'rgba(239,68,68,.08)',name:'sendLocation',badge:'api',desc:'Envia uma localização geográfica',
+     tutorial:'Envie coordenadas de latitude e longitude. Pode ser ao vivo (live_period).',
+     example:'chat_id: 123456\nlatitude: -22.9068\nlongitude: -43.1729',
+     form:`
+      <div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Latitude</label><input class="form-input" id="f_lat" placeholder="-22.9068"></div>
+        <div class="form-group"><label class="form-label">Longitude</label><input class="form-input" id="f_lon" placeholder="-43.1729"></div>
+      </div>`,
+     action:async()=>{
+       const r=await callTelegram('sendLocation',{chat_id:document.getElementById('f_chat_id').value,latitude:parseFloat(document.getElementById('f_lat').value),longitude:parseFloat(document.getElementById('f_lon').value)});
+       showResult(r);if(r.ok)toast('Localização enviada!','success');else toast(r.description,'error');
+     }},
+    {icon:'🏢',color:'rgba(124,58,237,.08)',name:'sendVenue',badge:'api',desc:'Envia um local com nome e endereço',
+     tutorial:'Envie um estabelecimento com título e endereço além das coordenadas.',
+     example:'chat_id: @grupo\ntitle: Restaurante X\naddress: Rua das Flores, 123\nlatitude: -22.9\nlongitude: -43.1',
+     form:`
+      <div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Latitude</label><input class="form-input" id="f_lat"></div>
+        <div class="form-group"><label class="form-label">Longitude</label><input class="form-input" id="f_lon"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Título do Local</label><input class="form-input" id="f_title"></div>
+      <div class="form-group"><label class="form-label">Endereço</label><input class="form-input" id="f_address"></div>`,
+     action:async()=>{
+       const r=await callTelegram('sendVenue',{chat_id:document.getElementById('f_chat_id').value,latitude:parseFloat(document.getElementById('f_lat').value),longitude:parseFloat(document.getElementById('f_lon').value),title:document.getElementById('f_title').value,address:document.getElementById('f_address').value});
+       showResult(r);if(r.ok)toast('Venue enviado!','success');else toast(r.description,'error');
+     }},
+    {icon:'👤',color:'rgba(0,229,255,.06)',name:'sendContact',badge:'api',desc:'Envia um contato de usuário',
+     tutorial:'Compartilhe um contato com nome e número de telefone.',
+     example:'chat_id: @grupo\nphone_number: +5521999999999\nfirst_name: Arthur',
+     form:`
+      <div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Telefone</label><input class="form-input" id="f_phone" placeholder="+5521999999999"></div>
+        <div class="form-group"><label class="form-label">Primeiro Nome</label><input class="form-input" id="f_fname"></div>
+      </div>`,
+     action:async()=>{
+       const r=await callTelegram('sendContact',{chat_id:document.getElementById('f_chat_id').value,phone_number:document.getElementById('f_phone').value,first_name:document.getElementById('f_fname').value});
+       showResult(r);if(r.ok)toast('Contato enviado!','success');else toast(r.description,'error');
+     }},
+    {icon:'📊',color:'rgba(16,185,129,.1)',name:'sendPoll',badge:'api',desc:'Cria uma enquete ou quiz',
+     tutorial:'Crie enquetes com múltiplas opções. Pode ser quiz (resposta correta) ou anônima.',
+     example:'chat_id: @grupo\nquestion: Qual sua cor favorita?\noptions: ["Azul","Verde","Vermelho"]',
+     form:`
+      <div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div>
+      <div class="form-group"><label class="form-label">Pergunta</label><input class="form-input" id="f_question" placeholder="Qual sua opinião?"></div>
+      <div class="form-group"><label class="form-label">Opções (uma por linha, mín. 2)</label><textarea class="form-textarea" id="f_options" placeholder="Opção 1&#10;Opção 2&#10;Opção 3"></textarea></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Tipo</label><select class="form-select" id="f_polltype"><option value="regular">Regular</option><option value="quiz">Quiz</option></select></div>
+        <div class="form-group"><label class="form-label">Anônima?</label><select class="form-select" id="f_anon"><option value="true">Sim</option><option value="false">Não</option></select></div>
+      </div>`,
+     action:async()=>{
+       const opts=document.getElementById('f_options').value.split('\n').filter(o=>o.trim());
+       const r=await callTelegram('sendPoll',{chat_id:document.getElementById('f_chat_id').value,question:document.getElementById('f_question').value,options:opts,type:document.getElementById('f_polltype').value,is_anonymous:document.getElementById('f_anon').value==='true'});
+       showResult(r);if(r.ok)toast('Enquete criada!','success');else toast(r.description,'error');
+     }},
+    {icon:'🎲',color:'rgba(245,158,11,.1)',name:'sendDice',badge:'api',desc:'Envia um dado ou emoji animado',
+     tutorial:'Emojis animados com valores aleatórios: 🎲 🎯 🏀 ⚽ 🎳 🎰',
+     example:'chat_id: @grupo\nemoji: 🎲',
+     form:`
+      <div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div>
+      <div class="form-group"><label class="form-label">Emoji</label><select class="form-select" id="f_dice"><option>🎲</option><option>🎯</option><option>🏀</option><option>⚽</option><option>🎳</option><option>🎰</option></select></div>`,
+     action:async()=>{
+       const r=await callTelegram('sendDice',{chat_id:document.getElementById('f_chat_id').value,emoji:document.getElementById('f_dice').value});
+       showResult(r);if(r.ok)toast('Dado enviado!','success');else toast(r.description,'error');
+     }},
+    {icon:'🗂️',color:'rgba(124,58,237,.1)',name:'sendMediaGroup',badge:'api',desc:'Envia um álbum com várias mídias',
+     tutorial:'Envie até 10 fotos ou vídeos juntos como álbum. Informe URLs separadas por linha.',
+     example:'chat_id: @canal\nURLs:\nhttps://exemplo.com/foto1.jpg\nhttps://exemplo.com/foto2.jpg',
+     form:`
+      <div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div>
+      <div class="form-group"><label class="form-label">URLs das Fotos (uma por linha, máx 10)</label><textarea class="form-textarea" id="f_album" placeholder="https://url1.jpg&#10;https://url2.jpg"></textarea></div>`,
+     action:async()=>{
+       const urls=document.getElementById('f_album').value.split('\n').filter(u=>u.trim()).slice(0,10);
+       const media=urls.map(url=>({type:'photo',media:url}));
+       const r=await callTelegram('sendMediaGroup',{chat_id:document.getElementById('f_chat_id').value,media});
+       showResult(r);if(r.ok)toast('Álbum enviado!','success');else toast(r.description,'error');
+     }},
+  ],
+
+  edit: [
+    {icon:'📝',color:'rgba(0,229,255,.1)',name:'editMessageText',badge:'api',desc:'Edita o texto de uma mensagem enviada',
+     tutorial:'Modifique o texto de uma mensagem já enviada pelo bot. Precisa do message_id.',
+     example:'chat_id: @canal\nmessage_id: 42\ntext: Texto atualizado!',
+     form:`
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div>
+        <div class="form-group"><label class="form-label">Message ID</label><input class="form-input" id="f_mid"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Novo Texto</label><textarea class="form-textarea" id="f_text"></textarea></div>`,
+     action:async()=>{
+       const r=await callTelegram('editMessageText',{chat_id:document.getElementById('f_chat_id').value,message_id:parseInt(document.getElementById('f_mid').value),text:document.getElementById('f_text').value});
+       showResult(r);if(r.ok)toast('Mensagem editada!','success');else toast(r.description,'error');
+     }},
+    {icon:'🖊️',color:'rgba(16,185,129,.1)',name:'editMessageCaption',badge:'api',desc:'Edita a legenda de uma mídia',
+     tutorial:'Mude a legenda de uma foto, vídeo ou documento já enviado.',
+     example:'chat_id: @canal\nmessage_id: 55\ncaption: Nova legenda ✨',
+     form:`
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div>
+        <div class="form-group"><label class="form-label">Message ID</label><input class="form-input" id="f_mid"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Nova Legenda</label><textarea class="form-textarea" id="f_caption"></textarea></div>`,
+     action:async()=>{
+       const r=await callTelegram('editMessageCaption',{chat_id:document.getElementById('f_chat_id').value,message_id:parseInt(document.getElementById('f_mid').value),caption:document.getElementById('f_caption').value});
+       showResult(r);if(r.ok)toast('Legenda editada!','success');else toast(r.description,'error');
+     }},
+    {icon:'🔄',color:'rgba(245,158,11,.1)',name:'editMessageMedia',badge:'api',desc:'Substitui a mídia de uma mensagem',
+     tutorial:'Troque a foto ou vídeo de uma mensagem. Informe o novo URL.',
+     example:'chat_id: @canal\nmessage_id: 70\nnova foto: https://novaurl.jpg',
+     form:`
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div>
+        <div class="form-group"><label class="form-label">Message ID</label><input class="form-input" id="f_mid"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Nova URL da Foto</label><input class="form-input" id="f_url"></div>`,
+     action:async()=>{
+       const r=await callTelegram('editMessageMedia',{chat_id:document.getElementById('f_chat_id').value,message_id:parseInt(document.getElementById('f_mid').value),media:{type:'photo',media:document.getElementById('f_url').value}});
+       showResult(r);if(r.ok)toast('Mídia editada!','success');else toast(r.description,'error');
+     }},
+    {icon:'⌨️',color:'rgba(124,58,237,.1)',name:'editMessageReplyMarkup',badge:'api',desc:'Edita os botões inline de uma mensagem',
+     tutorial:'Atualize ou remova teclados inline de mensagens já enviadas. Cole o JSON do reply_markup.',
+     example:'{"inline_keyboard":[[{"text":"Clique aqui","url":"https://t.me/seubot"}]]}',
+     form:`
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div>
+        <div class="form-group"><label class="form-label">Message ID</label><input class="form-input" id="f_mid"></div>
+      </div>
+      <div class="form-group"><label class="form-label">reply_markup JSON</label><textarea class="form-textarea" id="f_markup" placeholder='{"inline_keyboard":[[{"text":"Btn","url":"https://..."}]]}'></textarea></div>`,
+     action:async()=>{
+       let markup;try{markup=JSON.parse(document.getElementById('f_markup').value)}catch{toast('JSON inválido!','error');return;}
+       const r=await callTelegram('editMessageReplyMarkup',{chat_id:document.getElementById('f_chat_id').value,message_id:parseInt(document.getElementById('f_mid').value),reply_markup:markup});
+       showResult(r);if(r.ok)toast('Markup editado!','success');else toast(r.description,'error');
+     }},
+    {icon:'📡',color:'rgba(239,68,68,.1)',name:'editMessageLiveLocation',badge:'api',desc:'Atualiza localização ao vivo',
+     tutorial:'Mude as coordenadas de uma localização ao vivo já enviada.',
+     example:'chat_id: @grupo\nmessage_id: 99\nlatitude: -23.0\nlongitude: -43.2',
+     form:`
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div>
+        <div class="form-group"><label class="form-label">Message ID</label><input class="form-input" id="f_mid"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Nova Latitude</label><input class="form-input" id="f_lat"></div>
+        <div class="form-group"><label class="form-label">Nova Longitude</label><input class="form-input" id="f_lon"></div>
+      </div>`,
+     action:async()=>{
+       const r=await callTelegram('editMessageLiveLocation',{chat_id:document.getElementById('f_chat_id').value,message_id:parseInt(document.getElementById('f_mid').value),latitude:parseFloat(document.getElementById('f_lat').value),longitude:parseFloat(document.getElementById('f_lon').value)});
+       showResult(r);if(r.ok)toast('Localização atualizada!','success');else toast(r.description,'error');
+     }},
+    {icon:'⏹️',color:'rgba(239,68,68,.08)',name:'stopMessageLiveLocation',badge:'api',desc:'Para o compartilhamento de localização ao vivo',
+     tutorial:'Encerra uma localização ao vivo antes do tempo expirar.',
+     example:'chat_id: @grupo\nmessage_id: 99',
+     form:`
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div>
+        <div class="form-group"><label class="form-label">Message ID</label><input class="form-input" id="f_mid"></div>
+      </div>`,
+     action:async()=>{
+       const r=await callTelegram('stopMessageLiveLocation',{chat_id:document.getElementById('f_chat_id').value,message_id:parseInt(document.getElementById('f_mid').value)});
+       showResult(r);if(r.ok)toast('Localização parada!','success');else toast(r.description,'error');
+     }},
+  ],
+
+  manage:[
+    {icon:'🗑️',color:'rgba(239,68,68,.1)',name:'deleteMessage',badge:'api',desc:'Deleta uma mensagem específica',
+     tutorial:'Remove uma mensagem do chat. O bot precisa ser admin.',
+     example:'chat_id: -100123456\nmessage_id: 42',
+     form:`<div class="form-row"><div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">Message ID</label><input class="form-input" id="f_mid"></div></div>`,
+     action:async()=>{const r=await callTelegram('deleteMessage',{chat_id:document.getElementById('f_chat_id').value,message_id:parseInt(document.getElementById('f_mid').value)});showResult(r);if(r.ok)toast('Mensagem deletada!','success');else toast(r.description,'error');}},
+    {icon:'🗑️🗑️',color:'rgba(239,68,68,.08)',name:'deleteMessages',badge:'api',desc:'Deleta várias mensagens de uma vez (máx. 100)',
+     tutorial:'Apague em lote informando os IDs separados por vírgula.',
+     example:'chat_id: -100123\nIDs: 41,42,43,44',
+     form:`<div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">Message IDs (separados por vírgula)</label><input class="form-input" id="f_mids" placeholder="41,42,43"></div>`,
+     action:async()=>{const ids=document.getElementById('f_mids').value.split(',').map(i=>parseInt(i.trim())).filter(Boolean);const r=await callTelegram('deleteMessages',{chat_id:document.getElementById('f_chat_id').value,message_ids:ids});showResult(r);if(r.ok)toast(`${ids.length} mensagens deletadas!`,'success');else toast(r.description,'error');}},
+    {icon:'📋',color:'rgba(0,229,255,.1)',name:'copyMessage',badge:'api',desc:'Copia uma mensagem para outro chat',
+     tutorial:'Copia uma mensagem sem o link de origem (ao contrário de forwardMessage).',
+     example:'chat_id: @destino\nfrom_chat_id: @origem\nmessage_id: 100',
+     form:`<div class="form-group"><label class="form-label">Chat Destino</label><input class="form-input" id="f_chat_id" placeholder="@destino ou ID"></div><div class="form-row"><div class="form-group"><label class="form-label">Chat Origem</label><input class="form-input" id="f_from" placeholder="@origem"></div><div class="form-group"><label class="form-label">Message ID</label><input class="form-input" id="f_mid"></div></div>`,
+     action:async()=>{const r=await callTelegram('copyMessage',{chat_id:document.getElementById('f_chat_id').value,from_chat_id:document.getElementById('f_from').value,message_id:parseInt(document.getElementById('f_mid').value)});showResult(r);if(r.ok)toast('Mensagem copiada!','success');else toast(r.description,'error');}},
+    {icon:'📋📋',color:'rgba(0,229,255,.07)',name:'copyMessages',badge:'api',desc:'Copia várias mensagens de uma vez',
+     tutorial:'Cópia em lote de mensagens entre chats, sem rótulo de origem.',
+     example:'chat_id: @destino\nfrom_chat_id: @origem\nIDs: 100,101,102',
+     form:`<div class="form-group"><label class="form-label">Chat Destino</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">Chat Origem</label><input class="form-input" id="f_from"></div><div class="form-group"><label class="form-label">Message IDs (separados por vírgula)</label><input class="form-input" id="f_mids" placeholder="100,101,102"></div>`,
+     action:async()=>{const ids=document.getElementById('f_mids').value.split(',').map(i=>parseInt(i.trim())).filter(Boolean);const r=await callTelegram('copyMessages',{chat_id:document.getElementById('f_chat_id').value,from_chat_id:document.getElementById('f_from').value,message_ids:ids});showResult(r);if(r.ok)toast('Msgs copiadas!','success');else toast(r.description,'error');}},
+    {icon:'↩️',color:'rgba(16,185,129,.1)',name:'forwardMessage',badge:'api',desc:'Encaminha uma mensagem com rótulo de origem',
+     tutorial:'Encaminha uma mensagem com o "Encaminhado de..." visível.',
+     example:'chat_id: @destino\nfrom_chat_id: @origem\nmessage_id: 50',
+     form:`<div class="form-group"><label class="form-label">Chat Destino</label><input class="form-input" id="f_chat_id"></div><div class="form-row"><div class="form-group"><label class="form-label">Chat Origem</label><input class="form-input" id="f_from"></div><div class="form-group"><label class="form-label">Message ID</label><input class="form-input" id="f_mid"></div></div>`,
+     action:async()=>{const r=await callTelegram('forwardMessage',{chat_id:document.getElementById('f_chat_id').value,from_chat_id:document.getElementById('f_from').value,message_id:parseInt(document.getElementById('f_mid').value)});showResult(r);if(r.ok)toast('Mensagem encaminhada!','success');else toast(r.description,'error');}},
+    {icon:'↩️↩️',color:'rgba(16,185,129,.07)',name:'forwardMessages',badge:'api',desc:'Encaminha múltiplas mensagens de uma vez',
+     tutorial:'Encaminhe várias mensagens em lote com o rótulo de origem.',
+     example:'chat_id: @destino\nfrom_chat_id: @origem\nIDs: 50,51,52',
+     form:`<div class="form-group"><label class="form-label">Chat Destino</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">Chat Origem</label><input class="form-input" id="f_from"></div><div class="form-group"><label class="form-label">Message IDs (separados por vírgula)</label><input class="form-input" id="f_mids"></div>`,
+     action:async()=>{const ids=document.getElementById('f_mids').value.split(',').map(i=>parseInt(i.trim())).filter(Boolean);const r=await callTelegram('forwardMessages',{chat_id:document.getElementById('f_chat_id').value,from_chat_id:document.getElementById('f_from').value,message_ids:ids});showResult(r);if(r.ok)toast('Msgs encaminhadas!','success');else toast(r.description,'error');}},
+  ],
+
+  mod:[
+    {icon:'🔨',color:'rgba(239,68,68,.12)',name:'banChatMember',badge:'admin',desc:'Bane um membro do grupo',
+     tutorial:'Bane um usuário pelo user_id. Pode ser permanente ou com tempo limitado (unix timestamp).',
+     example:'chat_id: -100123\nuser_id: 987654321\nuntil_date: 0 (permanente)',
+     form:`<div class="form-row"><div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">User ID</label><input class="form-input" id="f_uid" placeholder="123456789"></div></div><div class="form-group"><label class="form-label">Até (Unix timestamp, 0 = permanente)</label><input class="form-input" id="f_until" placeholder="0"></div>`,
+     action:async()=>{const until=parseInt(document.getElementById('f_until').value)||0;const r=await callTelegram('banChatMember',{chat_id:document.getElementById('f_chat_id').value,user_id:parseInt(document.getElementById('f_uid').value),until_date:until||undefined});showResult(r);if(r.ok)toast('Usuário banido!','success');else toast(r.description,'error');}},
+    {icon:'✅',color:'rgba(16,185,129,.12)',name:'unbanChatMember',badge:'admin',desc:'Remove o banimento de um usuário',
+     tutorial:'Desbane um usuário. Use only_if_banned=true para evitar erro se não estiver banido.',
+     example:'chat_id: -100123\nuser_id: 987654321',
+     form:`<div class="form-row"><div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">User ID</label><input class="form-input" id="f_uid"></div></div>`,
+     action:async()=>{const r=await callTelegram('unbanChatMember',{chat_id:document.getElementById('f_chat_id').value,user_id:parseInt(document.getElementById('f_uid').value),only_if_banned:true});showResult(r);if(r.ok)toast('Usuário desbanido!','success');else toast(r.description,'error');}},
+    {icon:'🔒',color:'rgba(245,158,11,.12)',name:'restrictChatMember',badge:'admin',desc:'Restringe o que um usuário pode fazer',
+     tutorial:'Limite envio de mensagens, mídias, etc. de um membro específico.',
+     example:'chat_id: -100123\nuser_id: 111\npermissions: {"can_send_messages":false}',
+     form:`<div class="form-row"><div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">User ID</label><input class="form-input" id="f_uid"></div></div><div class="form-group"><label class="form-label">Pode enviar mensagens?</label><select class="form-select" id="f_csm"><option value="true">Sim</option><option value="false">Não (mudo)</option></select></div>`,
+     action:async()=>{const r=await callTelegram('restrictChatMember',{chat_id:document.getElementById('f_chat_id').value,user_id:parseInt(document.getElementById('f_uid').value),permissions:{can_send_messages:document.getElementById('f_csm').value==='true'}});showResult(r);if(r.ok)toast('Restrição aplicada!','success');else toast(r.description,'error');}},
+    {icon:'📌',color:'rgba(0,229,255,.1)',name:'pinChatMessage',badge:'admin',desc:'Fixa uma mensagem no chat',
+     tutorial:'Fixa qualquer mensagem no topo do chat. Pode silenciar a notificação.',
+     example:'chat_id: -100123\nmessage_id: 77\ndisable_notification: true',
+     form:`<div class="form-row"><div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">Message ID</label><input class="form-input" id="f_mid"></div></div><div class="form-group"><label class="form-label">Silenciar notificação?</label><select class="form-select" id="f_silent"><option value="true">Sim</option><option value="false">Não</option></select></div>`,
+     action:async()=>{const r=await callTelegram('pinChatMessage',{chat_id:document.getElementById('f_chat_id').value,message_id:parseInt(document.getElementById('f_mid').value),disable_notification:document.getElementById('f_silent').value==='true'});showResult(r);if(r.ok)toast('Mensagem fixada!','success');else toast(r.description,'error');}},
+    {icon:'📌✕',color:'rgba(239,68,68,.08)',name:'unpinChatMessage',badge:'admin',desc:'Desfixa uma mensagem específica',
+     tutorial:'Remove o destaque de uma mensagem fixada específica pelo ID.',
+     example:'chat_id: -100123\nmessage_id: 77',
+     form:`<div class="form-row"><div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">Message ID</label><input class="form-input" id="f_mid"></div></div>`,
+     action:async()=>{const r=await callTelegram('unpinChatMessage',{chat_id:document.getElementById('f_chat_id').value,message_id:parseInt(document.getElementById('f_mid').value)});showResult(r);if(r.ok)toast('Mensagem desfixada!','success');else toast(r.description,'error');}},
+    {icon:'🗑️📌',color:'rgba(239,68,68,.06)',name:'unpinAllChatMessages',badge:'admin',desc:'Remove TODAS as mensagens fixadas',
+     tutorial:'Limpa toda a lista de mensagens fixadas do chat de uma vez.',
+     example:'chat_id: -100123456',
+     form:`<div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div>`,
+     action:async()=>{const r=await callTelegram('unpinAllChatMessages',{chat_id:document.getElementById('f_chat_id').value});showResult(r);if(r.ok)toast('Todas fixadas removidas!','success');else toast(r.description,'error');}},
+    {icon:'🌐',color:'rgba(124,58,237,.1)',name:'setChatPermissions',badge:'admin',desc:'Define permissões globais do chat',
+     tutorial:'Configure o que membros comuns podem fazer no grupo inteiro.',
+     example:'chat_id: -100123\ncan_send_messages: true\ncan_send_media: false',
+     form:`<div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-row"><div class="form-group"><label class="form-label">Enviar mensagens?</label><select class="form-select" id="f_p1"><option value="true">Sim</option><option value="false">Não</option></select></div><div class="form-group"><label class="form-label">Enviar mídias?</label><select class="form-select" id="f_p2"><option value="true">Sim</option><option value="false">Não</option></select></div></div>`,
+     action:async()=>{const r=await callTelegram('setChatPermissions',{chat_id:document.getElementById('f_chat_id').value,permissions:{can_send_messages:document.getElementById('f_p1').value==='true',can_send_media_messages:document.getElementById('f_p2').value==='true'}});showResult(r);if(r.ok)toast('Permissões atualizadas!','success');else toast(r.description,'error');}},
+    {icon:'🏷️',color:'rgba(16,185,129,.08)',name:'setChatAdministratorCustomTitle',badge:'admin',desc:'Define título personalizado de um admin',
+     tutorial:'Coloque um cargo customizado visível embaixo do nome do admin. Ex: "Fundador".',
+     example:'chat_id: -100123\nuser_id: 111\ncustom_title: Fundador',
+     form:`<div class="form-row"><div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">User ID do Admin</label><input class="form-input" id="f_uid"></div></div><div class="form-group"><label class="form-label">Título (máx 16 chars)</label><input class="form-input" id="f_title" maxlength="16" placeholder="Fundador"></div>`,
+     action:async()=>{const r=await callTelegram('setChatAdministratorCustomTitle',{chat_id:document.getElementById('f_chat_id').value,user_id:parseInt(document.getElementById('f_uid').value),custom_title:document.getElementById('f_title').value});showResult(r);if(r.ok)toast('Título definido!','success');else toast(r.description,'error');}},
+    {icon:'🚫',color:'rgba(239,68,68,.1)',name:'banChatSenderChat',badge:'admin',desc:'Bane um canal de enviar msgs no grupo',
+     tutorial:'Proíbe um canal específico de postar no grupo usando o chat_sender_chat_id.',
+     example:'chat_id: -100grupo\nsender_chat_id: -100canal',
+     form:`<div class="form-row"><div class="form-group"><label class="form-label">Chat ID do Grupo</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">Chat ID do Canal</label><input class="form-input" id="f_scid"></div></div>`,
+     action:async()=>{const r=await callTelegram('banChatSenderChat',{chat_id:document.getElementById('f_chat_id').value,sender_chat_id:parseInt(document.getElementById('f_scid').value)});showResult(r);if(r.ok)toast('Canal banido!','success');else toast(r.description,'error');}},
+    {icon:'🤝',color:'rgba(16,185,129,.1)',name:'approveChatJoinRequest',badge:'admin',desc:'Aprova pedido de entrada no grupo',
+     tutorial:'Aprova manualmente a solicitação de um usuário para entrar no grupo privado.',
+     example:'chat_id: -100123\nuser_id: 987654',
+     form:`<div class="form-row"><div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">User ID</label><input class="form-input" id="f_uid"></div></div>`,
+     action:async()=>{const r=await callTelegram('approveChatJoinRequest',{chat_id:document.getElementById('f_chat_id').value,user_id:parseInt(document.getElementById('f_uid').value)});showResult(r);if(r.ok)toast('Solicitação aprovada!','success');else toast(r.description,'error');}},
+  ],
+
+  chat:[
+    {icon:'🔗',color:'rgba(0,229,255,.1)',name:'createChatInviteLink',badge:'api',desc:'Gera um link de convite customizado',
+     tutorial:'Crie links com limite de usos, validade e aprovação manual.',
+     example:'chat_id: -100123\nname: Link VIP\nmember_limit: 50',
+     form:`<div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-row"><div class="form-group"><label class="form-label">Nome do Link</label><input class="form-input" id="f_lname" placeholder="Link VIP"></div><div class="form-group"><label class="form-label">Limite de membros (0=sem limite)</label><input class="form-input" id="f_lim" type="number" placeholder="0"></div></div>`,
+     action:async()=>{const r=await callTelegram('createChatInviteLink',{chat_id:document.getElementById('f_chat_id').value,name:document.getElementById('f_lname').value||undefined,member_limit:parseInt(document.getElementById('f_lim').value)||undefined});showResult(r);if(r.ok)toast('Link criado: '+r.result.invite_link,'success');else toast(r.description,'error');}},
+    {icon:'✏️🔗',color:'rgba(124,58,237,.1)',name:'editChatInviteLink',badge:'api',desc:'Edita um link de convite existente',
+     tutorial:'Altere nome, validade ou limite de um link de convite já gerado.',
+     example:'chat_id: -100123\ninvite_link: https://t.me/+xxx\nname: Novo Nome',
+     form:`<div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">Link atual</label><input class="form-input" id="f_link" placeholder="https://t.me/+xxx"></div><div class="form-group"><label class="form-label">Novo nome</label><input class="form-input" id="f_lname"></div>`,
+     action:async()=>{const r=await callTelegram('editChatInviteLink',{chat_id:document.getElementById('f_chat_id').value,invite_link:document.getElementById('f_link').value,name:document.getElementById('f_lname').value||undefined});showResult(r);if(r.ok)toast('Link editado!','success');else toast(r.description,'error');}},
+    {icon:'❌🔗',color:'rgba(239,68,68,.1)',name:'revokeChatInviteLink',badge:'admin',desc:'Revoga (invalida) um link de convite',
+     tutorial:'Torna um link de convite inutilizável permanentemente.',
+     example:'chat_id: -100123\ninvite_link: https://t.me/+xxx',
+     form:`<div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">Link a revogar</label><input class="form-input" id="f_link" placeholder="https://t.me/+xxx"></div>`,
+     action:async()=>{const r=await callTelegram('revokeChatInviteLink',{chat_id:document.getElementById('f_chat_id').value,invite_link:document.getElementById('f_link').value});showResult(r);if(r.ok)toast('Link revogado!','success');else toast(r.description,'error');}},
+    {icon:'✏️💬',color:'rgba(16,185,129,.1)',name:'setChatTitle',badge:'admin',desc:'Altera o título do grupo/canal',
+     tutorial:'Mude o nome do grupo ou canal. Máximo de 255 caracteres.',
+     example:'chat_id: -100123\ntitle: Meu Novo Grupo',
+     form:`<div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">Novo Título</label><input class="form-input" id="f_title" maxlength="255"></div>`,
+     action:async()=>{const r=await callTelegram('setChatTitle',{chat_id:document.getElementById('f_chat_id').value,title:document.getElementById('f_title').value});showResult(r);if(r.ok)toast('Título alterado!','success');else toast(r.description,'error');}},
+    {icon:'📄',color:'rgba(245,158,11,.1)',name:'setChatDescription',badge:'admin',desc:'Altera a descrição do grupo/canal',
+     tutorial:'Defina ou atualize a descrição do chat. Máximo de 255 caracteres.',
+     example:'chat_id: -100123\ndescription: Grupo oficial de notícias',
+     form:`<div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">Nova Descrição</label><textarea class="form-textarea" id="f_desc" maxlength="255"></textarea></div>`,
+     action:async()=>{const r=await callTelegram('setChatDescription',{chat_id:document.getElementById('f_chat_id').value,description:document.getElementById('f_desc').value});showResult(r);if(r.ok)toast('Descrição atualizada!','success');else toast(r.description,'error');}},
+    {icon:'ℹ️',color:'rgba(0,229,255,.08)',name:'getChat',badge:'api',desc:'Obtém informações do chat',
+     tutorial:'Retorna dados completos do chat: nome, tipo, membros, permissões, etc.',
+     example:'chat_id: @meugrupo',
+     form:`<div class="form-group"><label class="form-label">Chat ID ou @username</label><input class="form-input" id="f_chat_id" placeholder="@grupo ou -100xxx"></div>`,
+     action:async()=>{const r=await callTelegram('getChat',{chat_id:document.getElementById('f_chat_id').value});showResult(r);if(r.ok)toast('Info obtida!','success');else toast(r.description,'error');}},
+    {icon:'👥',color:'rgba(124,58,237,.08)',name:'getChatAdministrators',badge:'api',desc:'Lista todos os administradores',
+     tutorial:'Retorna a lista completa de admins com seus cargos e permissões.',
+     example:'chat_id: -100123456',
+     form:`<div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div>`,
+     action:async()=>{const r=await callTelegram('getChatAdministrators',{chat_id:document.getElementById('f_chat_id').value});showResult(r);if(r.ok)toast(`${r.result?.length||0} admins encontrados!`,'success');else toast(r.description,'error');}},
+    {icon:'🔢',color:'rgba(16,185,129,.08)',name:'getChatMemberCount',badge:'api',desc:'Conta quantos membros há no chat',
+     tutorial:'Retorna o número total de membros ativos no grupo/canal.',
+     example:'chat_id: -100123',
+     form:`<div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div>`,
+     action:async()=>{const r=await callTelegram('getChatMemberCount',{chat_id:document.getElementById('f_chat_id').value});showResult(r);if(r.ok)toast(`Total: ${r.result} membros`,'success');else toast(r.description,'error');}},
+    {icon:'🔍👤',color:'rgba(245,158,11,.08)',name:'getChatMember',badge:'api',desc:'Obtém info de um membro específico',
+     tutorial:'Veja o status e permissões de um usuário específico no chat.',
+     example:'chat_id: -100123\nuser_id: 987654',
+     form:`<div class="form-row"><div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">User ID</label><input class="form-input" id="f_uid"></div></div>`,
+     action:async()=>{const r=await callTelegram('getChatMember',{chat_id:document.getElementById('f_chat_id').value,user_id:parseInt(document.getElementById('f_uid').value)});showResult(r);if(r.ok)toast('Status: '+r.result?.status,'success');else toast(r.description,'error');}},
+    {icon:'🚪',color:'rgba(239,68,68,.08)',name:'leaveChat',badge:'api',desc:'Bot sai de um grupo/canal',
+     tutorial:'Faz o bot sair automaticamente de um chat.',
+     example:'chat_id: -100123456',
+     form:`<div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div>`,
+     action:async()=>{const r=await callTelegram('leaveChat',{chat_id:document.getElementById('f_chat_id').value});showResult(r);if(r.ok)toast('Bot saiu do chat!','success');else toast(r.description,'error');}},
+    {icon:'❌',color:'rgba(239,68,68,.06)',name:'declineChatJoinRequest',badge:'admin',desc:'Recusa pedido de entrada no grupo',
+     tutorial:'Rejeita a solicitação de um usuário para entrar no grupo.',
+     example:'chat_id: -100123\nuser_id: 987654',
+     form:`<div class="form-row"><div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">User ID</label><input class="form-input" id="f_uid"></div></div>`,
+     action:async()=>{const r=await callTelegram('declineChatJoinRequest',{chat_id:document.getElementById('f_chat_id').value,user_id:parseInt(document.getElementById('f_uid').value)});showResult(r);if(r.ok)toast('Solicitação recusada!','success');else toast(r.description,'error');}},
+  ],
+
+  forum:[
+    {icon:'📁',color:'rgba(0,229,255,.12)',name:'createForumTopic',badge:'forum',desc:'Cria um novo tópico no fórum',
+     tutorial:'Crie tópicos em grupos com o modo fórum ativado.',
+     example:'chat_id: -100123\nname: Avisos\nicon_color: 7322096',
+     form:`<div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">Nome do Tópico</label><input class="form-input" id="f_name" placeholder="Avisos Gerais"></div>`,
+     action:async()=>{const r=await callTelegram('createForumTopic',{chat_id:document.getElementById('f_chat_id').value,name:document.getElementById('f_name').value});showResult(r);if(r.ok)toast('Tópico criado: ID '+r.result?.message_thread_id,'success');else toast(r.description,'error');}},
+    {icon:'🔒📁',color:'rgba(245,158,11,.1)',name:'closeForumTopic',badge:'forum',desc:'Fecha um tópico do fórum',
+     tutorial:'Fecha um tópico, impedindo novas mensagens nele.',
+     example:'chat_id: -100123\nmessage_thread_id: 5',
+     form:`<div class="form-row"><div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">Thread ID do Tópico</label><input class="form-input" id="f_tid"></div></div>`,
+     action:async()=>{const r=await callTelegram('closeForumTopic',{chat_id:document.getElementById('f_chat_id').value,message_thread_id:parseInt(document.getElementById('f_tid').value)});showResult(r);if(r.ok)toast('Tópico fechado!','success');else toast(r.description,'error');}},
+    {icon:'🔓📁',color:'rgba(16,185,129,.1)',name:'reopenForumTopic',badge:'forum',desc:'Reabre um tópico fechado',
+     tutorial:'Reabre um tópico previamente fechado para novas mensagens.',
+     example:'chat_id: -100123\nmessage_thread_id: 5',
+     form:`<div class="form-row"><div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">Thread ID do Tópico</label><input class="form-input" id="f_tid"></div></div>`,
+     action:async()=>{const r=await callTelegram('reopenForumTopic',{chat_id:document.getElementById('f_chat_id').value,message_thread_id:parseInt(document.getElementById('f_tid').value)});showResult(r);if(r.ok)toast('Tópico reaberto!','success');else toast(r.description,'error');}},
+    {icon:'🗑️📁',color:'rgba(239,68,68,.1)',name:'deleteForumTopic',badge:'forum',desc:'Deleta um tópico e todas suas mensagens',
+     tutorial:'Remove permanentemente um tópico do fórum com todo seu histórico.',
+     example:'chat_id: -100123\nmessage_thread_id: 5',
+     form:`<div class="form-row"><div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">Thread ID do Tópico</label><input class="form-input" id="f_tid"></div></div>`,
+     action:async()=>{const r=await callTelegram('deleteForumTopic',{chat_id:document.getElementById('f_chat_id').value,message_thread_id:parseInt(document.getElementById('f_tid').value)});showResult(r);if(r.ok)toast('Tópico deletado!','success');else toast(r.description,'error');}},
+    {icon:'✏️📁',color:'rgba(124,58,237,.1)',name:'editForumTopic',badge:'forum',desc:'Edita nome/ícone de um tópico',
+     tutorial:'Renomeie um tópico ou mude seu emoji de ícone.',
+     example:'chat_id: -100123\nmessage_thread_id: 5\nname: Novo Nome',
+     form:`<div class="form-row"><div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">Thread ID</label><input class="form-input" id="f_tid"></div></div><div class="form-group"><label class="form-label">Novo Nome</label><input class="form-input" id="f_name"></div>`,
+     action:async()=>{const r=await callTelegram('editForumTopic',{chat_id:document.getElementById('f_chat_id').value,message_thread_id:parseInt(document.getElementById('f_tid').value),name:document.getElementById('f_name').value});showResult(r);if(r.ok)toast('Tópico editado!','success');else toast(r.description,'error');}},
+    {icon:'🗑️📌📁',color:'rgba(239,68,68,.07)',name:'unpinAllForumTopicMessages',badge:'forum',desc:'Desfixa todas as mensagens do tópico',
+     tutorial:'Remove todas as mensagens fixadas de um tópico específico.',
+     example:'chat_id: -100123\nmessage_thread_id: 5',
+     form:`<div class="form-row"><div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">Thread ID</label><input class="form-input" id="f_tid"></div></div>`,
+     action:async()=>{const r=await callTelegram('unpinAllForumTopicMessages',{chat_id:document.getElementById('f_chat_id').value,message_thread_id:parseInt(document.getElementById('f_tid').value)});showResult(r);if(r.ok)toast('Fixadas removidas do tópico!','success');else toast(r.description,'error');}},
+  ],
+
+  dynamic:[
+    {icon:'⌨️',color:'rgba(0,229,255,.12)',name:'sendChatAction',badge:'api',desc:'Exibe ação (digitando, gravando...)',
+     tutorial:'Mostra o indicador de ação do bot. Dura 5 segundos ou até enviar uma mensagem.',
+     example:'chat_id: @grupo\naction: typing',
+     form:`<div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">Ação</label><select class="form-select" id="f_action"><option>typing</option><option>upload_photo</option><option>record_video</option><option>upload_video</option><option>record_voice</option><option>upload_voice</option><option>upload_document</option><option>find_location</option></select></div>`,
+     action:async()=>{const r=await callTelegram('sendChatAction',{chat_id:document.getElementById('f_chat_id').value,action:document.getElementById('f_action').value});showResult(r);if(r.ok)toast('Ação enviada!','success');else toast(r.description,'error');}},
+    {icon:'😄',color:'rgba(245,158,11,.1)',name:'setMessageReaction',badge:'api',desc:'Reage a uma mensagem com emoji',
+     tutorial:'Adicione uma reação emoji a qualquer mensagem do chat.',
+     example:'chat_id: @grupo\nmessage_id: 50\nemoji: 🔥',
+     form:`<div class="form-row"><div class="form-group"><label class="form-label">Chat ID</label><input class="form-input" id="f_chat_id"></div><div class="form-group"><label class="form-label">Message ID</label><input class="form-input" id="f_mid"></div></div><div class="form-group"><label class="form-label">Emoji</label><input class="form-input" id="f_emoji" placeholder="🔥" style="font-size:1.2rem"></div>`,
+     action:async()=>{const r=await callTelegram('setMessageReaction',{chat_id:document.getElementById('f_chat_id').value,message_id:parseInt(document.getElementById('f_mid').value),reaction:[{type:'emoji',emoji:document.getElementById('f_emoji').value}]});showResult(r);if(r.ok)toast('Reação adicionada!','success');else toast(r.description,'error');}},
+    {icon:'🔍',color:'rgba(124,58,237,.1)',name:'answerInlineQuery',badge:'api',desc:'Responde a buscas inline (@bot texto)',
+     tutorial:'Responde quando usuários digitam @seubot em qualquer chat. Precisa de inline_query_id.',
+     example:'inline_query_id: xxx\nresults: [{"type":"article","id":"1","title":"Resultado"}]',
+     form:`<div class="form-group"><label class="form-label">Inline Query ID</label><input class="form-input" id="f_qid" placeholder="Obtido via webhook/getUpdates"></div><div class="form-group"><label class="form-label">Resultados JSON</label><textarea class="form-textarea" id="f_results" placeholder='[{"type":"article","id":"1","title":"Exemplo","input_message_content":{"message_text":"Olá"}}]'></textarea></div>`,
+     action:async()=>{let res;try{res=JSON.parse(document.getElementById('f_results').value)}catch{toast('JSON inválido!','error');return;}const r=await callTelegram('answerInlineQuery',{inline_query_id:document.getElementById('f_qid').value,results:res});showResult(r);if(r.ok)toast('Inline respondido!','success');else toast(r.description,'error');}},
+    {icon:'🤖ℹ️',color:'rgba(16,185,129,.1)',name:'getMe',badge:'api',desc:'Obtém informações do próprio bot',
+     tutorial:'Retorna username, ID, nome e capacidades do bot ativo.',
+     example:'(sem parâmetros)',
+     form:`<div class="tutorial-box"><div class="tutorial-title">ℹ️ Sobre</div><div class="tutorial-text">Esta função não precisa de parâmetros. Clique em Executar para ver as informações do bot ativo.</div></div>`,
+     action:async()=>{const r=await callTelegram('getMe',{});showResult(r);if(r.ok)toast('Bot: @'+r.result?.username,'success');else toast(r.description,'error');}},
+    {icon:'😀',color:'rgba(0,229,255,.08)',name:'setUserEmojiStatus',badge:'api',desc:'Define emoji personalizado no status',
+     tutorial:'Mude o emoji de status do usuário (requer permissão especial do BotFather).',
+     example:'user_id: 123456\nemoji_status_custom_emoji_id: 5...',
+     form:`<div class="form-group"><label class="form-label">User ID</label><input class="form-input" id="f_uid"></div><div class="form-group"><label class="form-label">Custom Emoji ID</label><input class="form-input" id="f_emid" placeholder="ID do emoji customizado"></div>`,
+     action:async()=>{const r=await callTelegram('setUserEmojiStatus',{user_id:parseInt(document.getElementById('f_uid').value),emoji_status:{custom_emoji_id:document.getElementById('f_emid').value}});showResult(r);if(r.ok)toast('Status definido!','success');else toast(r.description,'error');}},
+  ],
+
+  botconfig:[
+    {icon:'🤖',color:'rgba(0,229,255,.12)',name:'getMe',badge:'api',desc:'Informações do bot atual',
+     tutorial:'Veja o ID, username, nome e permissões do bot.',
+     example:'(sem parâmetros)',
+     form:`<div class="tutorial-box"><div class="tutorial-title">ℹ️ Sobre</div><div class="tutorial-text">Clique em Executar para ver as informações completas do bot selecionado.</div></div>`,
+     action:async()=>{const r=await callTelegram('getMe',{});showResult(r);if(r.ok)toast('@'+r.result?.username+' | ID: '+r.result?.id,'success');else toast(r.description,'error');}},
+    {icon:'📝',color:'rgba(124,58,237,.1)',name:'setMyCommands',badge:'api',desc:'Define os comandos do bot (menu /)',
+     tutorial:'Configure os comandos que aparecem no menu do bot. Informe cada comando em uma linha: comando Descrição',
+     example:'start Iniciar o bot\nhelp Ajuda\nstatus Ver status',
+     form:`<div class="form-group"><label class="form-label">Comandos (um por linha: comando Descrição)</label><textarea class="form-textarea" id="f_cmds" placeholder="start Iniciar&#10;help Ajuda&#10;ping Testar"></textarea></div>`,
+     action:async()=>{const lines=document.getElementById('f_cmds').value.split('\n').filter(l=>l.trim());const commands=lines.map(l=>{const[cmd,...rest]=l.trim().split(' ');return{command:cmd.replace('/',''),description:rest.join(' ')||cmd}});const r=await callTelegram('setMyCommands',{commands});showResult(r);if(r.ok)toast(`${commands.length} comandos definidos!`,'success');else toast(r.description,'error');}},
+    {icon:'✏️',color:'rgba(16,185,129,.1)',name:'setMyName',badge:'api',desc:'Altera o nome de exibição do bot',
+     tutorial:'Mude o nome que aparece no perfil do bot (não o username).',
+     example:'name: Meu Bot Incrível',
+     form:`<div class="form-group"><label class="form-label">Novo Nome do Bot</label><input class="form-input" id="f_name" placeholder="SuperBot AMC" maxlength="64"></div>`,
+     action:async()=>{const r=await callTelegram('setMyName',{name:document.getElementById('f_name').value});showResult(r);if(r.ok)toast('Nome atualizado!','success');else toast(r.description,'error');}},
+    {icon:'📄',color:'rgba(245,158,11,.1)',name:'setMyDescription',badge:'api',desc:'Define a descrição do bot',
+     tutorial:'Texto exibido na tela de início do bot para novos usuários. Máx. 512 chars.',
+     example:'description: Bot de gerenciamento do grupo AMC. Use /start para começar.',
+     form:`<div class="form-group"><label class="form-label">Descrição (máx. 512 chars)</label><textarea class="form-textarea" id="f_desc" maxlength="512" placeholder="Bem-vindo ao bot AMC..."></textarea></div>`,
+     action:async()=>{const r=await callTelegram('setMyDescription',{description:document.getElementById('f_desc').value});showResult(r);if(r.ok)toast('Descrição atualizada!','success');else toast(r.description,'error');}},
+    {icon:'⚙️🔘',color:'rgba(0,229,255,.08)',name:'setChatMenuButton',badge:'api',desc:'Define o botão de menu do bot',
+     tutorial:'Configure o botão de menu para abrir um WebApp ou mostrar a lista de comandos.',
+     example:'chat_id: 123456\ntype: commands',
+     form:`<div class="form-group"><label class="form-label">Chat ID (deixe vazio para padrão global)</label><input class="form-input" id="f_chat_id" placeholder="(opcional)"></div><div class="form-group"><label class="form-label">Tipo</label><select class="form-select" id="f_mtype"><option value="commands">commands (lista)</option><option value="default">default</option></select></div>`,
+     action:async()=>{const params={menu_button:{type:document.getElementById('f_mtype').value}};const cid=document.getElementById('f_chat_id').value;if(cid)params.chat_id=cid;const r=await callTelegram('setChatMenuButton',params);showResult(r);if(r.ok)toast('Menu configurado!','success');else toast(r.description,'error');}},
+    {icon:'🛡️🤖',color:'rgba(124,58,237,.08)',name:'setMyDefaultAdministratorRights',badge:'api',desc:'Define direitos padrão ao ser adicionado como admin',
+     tutorial:'Configure as permissões que o bot solicitará automaticamente ao ser promovido a admin.',
+     example:'can_manage_chat: true\ncan_delete_messages: true',
+     form:`<div class="form-group"><label class="form-label">Pode gerenciar chat?</label><select class="form-select" id="f_r1"><option value="true">Sim</option><option value="false">Não</option></select></div><div class="form-group"><label class="form-label">Pode deletar mensagens?</label><select class="form-select" id="f_r2"><option value="true">Sim</option><option value="false">Não</option></select></div><div class="form-group"><label class="form-label">Pode banir membros?</label><select class="form-select" id="f_r3"><option value="false">Não</option><option value="true">Sim</option></select></div>`,
+     action:async()=>{const r=await callTelegram('setMyDefaultAdministratorRights',{rights:{can_manage_chat:document.getElementById('f_r1').value==='true',can_delete_messages:document.getElementById('f_r2').value==='true',can_restrict_members:document.getElementById('f_r3').value==='true'}});showResult(r);if(r.ok)toast('Direitos padrão definidos!','success');else toast(r.description,'error');}},
+  ],
+};
+
+// ============================================================
+// RENDER CARDS
+// ============================================================
+const badgeColors={api:'badge-api',admin:'badge-admin',forum:'badge-forum'};
+function renderCards(catKey, targetId){
+  const container=document.getElementById(targetId);
+  if(!container)return;
+  container.innerHTML='';
+  (categories[catKey]||[]).forEach(fn=>{
+    const card=document.createElement('div');
+    card.className='fn-card';
+    card.innerHTML=`
+      <div class="fn-card-header">
+        <div class="fn-icon" style="background:${fn.color}">${fn.icon}</div>
+        <div class="fn-info">
+          <div class="fn-name">${fn.name}<span class="fn-badge ${badgeColors[fn.badge]||'badge-api'}">${fn.badge||'api'}</span></div>
+          <div class="fn-desc">${fn.desc}</div>
+        </div>
+      </div>
+      <div class="fn-card-body">
+        <button class="fn-btn fn-btn-primary" onclick="openFn(${JSON.stringify(fn.name)})">▶ Usar</button>
+        <button class="fn-btn fn-btn-outline" onclick="openTutorial(${JSON.stringify(fn.name)})">📖 Tutorial</button>
+      </div>`;
+    container.appendChild(card);
+  });
+}
+
+function findFn(name){
+  for(const cat of Object.values(categories)){
+    const fn=cat.find(f=>f.name===name);
+    if(fn)return fn;
+  }
+  return null;
+}
+
+function openFn(name){
+  if(!getToken()){toast('Adicione e selecione um bot primeiro!','error');return;}
+  const fn=findFn(name);if(!fn)return;
+  const html=`
+    <div class="tutorial-box">
+      <div class="tutorial-title">📖 Como usar</div>
+      <div class="tutorial-text">${fn.tutorial}</div>
+      <div class="tutorial-example">${fn.example}</div>
+    </div>
+    ${fn.form}
+    <div class="action-row">
+      <button class="btn btn-cyan" onclick="execFn(${JSON.stringify(name)})"><span class="spinner" id="spin_${name}" style="display:none"></span>▶ Executar</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Fechar</button>
+    </div>
+    <div class="response-area" id="apiResult"></div>`;
+  openModal(fn.icon, fn.name, html);
+}
+
+async function execFn(name){
+  const fn=findFn(name);if(!fn)return;
+  const sp=document.getElementById('spin_'+name);
+  if(sp){sp.style.display='inline-block';}
+  try{await fn.action();}catch(e){toast(e.message,'error');}
+  if(sp){sp.style.display='none';}
+}
+
+function openTutorial(name){
+  const fn=findFn(name);if(!fn)return;
+  openModal('📖','Tutorial: '+fn.name,`
+    <div style="font-size:.85rem;line-height:1.7;color:var(--text)"><b>${fn.desc}</b></div>
+    <div class="tutorial-box" style="margin-top:12px">
+      <div class="tutorial-title">📝 Explicação</div>
+      <div class="tutorial-text">${fn.tutorial}</div>
+    </div>
+    <div class="tutorial-box">
+      <div class="tutorial-title">💡 Exemplo de uso</div>
+      <div class="tutorial-example">${fn.example}</div>
+    </div>
+    <div class="action-row">
+      <button class="btn btn-cyan" onclick="closeModal();openFn('${name}')">▶ Usar esta função</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Fechar</button>
+    </div>`);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+renderCards('send','sendCards');
+renderCards('edit','editCards');
+renderCards('manage','manageCards');
+renderCards('mod','modCards');
+renderCards('chat','chatCards');
+renderCards('forum','forumCards');
+renderCards('dynamic','dynamicCards');
+renderCards('botconfig','botconfigCards');
+
+renderTokens();
+if(activeToken && !tokens.find(t=>t.id===activeToken)){activeToken=null;}
+</script>
+</body>
+</html>
